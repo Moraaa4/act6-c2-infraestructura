@@ -1,19 +1,26 @@
 # Infraestructura - Activity 6 (Docker Compose)
 
-Este directorio contiene la orquestación de contenedores del proyecto utilizando **Docker Compose**.
+Este directorio contiene la orquestación de la arquitectura del proyecto utilizando **Docker Compose**, asegurando el correcto aislamiento de puertos y servicios.
 
-## Arquitectura
-La plataforma se despliega como 2 microservicios:
-- **`backend`**: Servidor Node.js expuesto en el puerto 3000. (Se alimenta del archivo `back/.env`).
-- **`frontend`**: Aplicación de Next.js. El contenedor intercepta las rutas `/api` y las redirige dentro de la red privada de Docker hacia el backend. Se expone en el puerto 80 del Host local.
+## Arquitectura y Despliegue (Estructura Multirepo/SOA)
 
-## Instrucciones de Despliegue con un Solo Comando
+La plataforma está diseñada bajo un enfoque de **Aislamiento de Servicios (SOA)**. Utilizando Docker, garantizamos que la aplicación corra en su propio entorno virtualizado con dependencias exactas y sin conflictos con el sistema host. Se promueve el despliegue estructurado:
 
-Para levantar toda la arquitectura de la aplicación al mismo tiempo, sitúate en la terminal dentro de esta carpeta (`infra/`) y ejecuta:
+- **Aislamiento de Puertos:** El contenedor enruta el tráfico de forma segura, exponiendo únicamente los puertos necesarios hacia el local del cliente, de modo que toda comunicación sensible a APIs de terceros permanezca enrutada por la red privada interna.
+- **Inyección de Variables de Entorno (`.env`):** Por el principio de buenas prácticas, los contenedores y *docker-compose.yml* exigen leer credenciales (API Keys de TMDB) directamente desde archivos `.env` locales e ignorados en git. Cero secretos *hardcodeados* y nula fuga de información.
+- **Independencia Tecnológica:** Gracias a la multi-agrupación en carpetas independientes, podemos reiniciar la infraestructura (este directorio) sin afectar o tocar el código fuente (`front`).
+
+## Instrucciones de Despliegue
+
+Sitúate en la terminal dentro de esta carpeta (`infra/`) y ejecuta el siguiente comando para levantar toda la arquitectura:
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
 
-**Notas de configuración:**
-Asegúrese de haber poblado primero el archivo secreto `back/.env` con sus credenciales de la API de TMDB antes de correr el comando de Compose, ya que el contenedor de backend monta las variables directamente de ese archivo. No hay ninguna credencial "hardcodeada" en los archivos YAML.
+Este comando descargará las imágenes, instalará todo, inyectará los entornos de los `.env` correspondientes, y dejará los servicios listos en segundo plano interactuando sin errores de CORS.
+
+Para detener y limpiar la ejecución, utiliza:
+```bash
+docker compose down
+```
